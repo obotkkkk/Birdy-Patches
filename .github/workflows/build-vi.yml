@@ -1,0 +1,24 @@
+name: Build VI
+on: workflow_dispatch
+permissions:
+  contents: write
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: chmod +x gradlew && ./gradlew buildAndroid --no-daemon
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          f=$(ls patches/build/libs/*.mpp | grep -vE 'sources|javadoc' | head -n 1)
+          gh release create "vi-${{ github.run_number }}" "$f" --repo "$GITHUB_REPOSITORY" --latest --title "Tieng Viet ${{ github.run_number }}" --notes "Vietnamese strings"
